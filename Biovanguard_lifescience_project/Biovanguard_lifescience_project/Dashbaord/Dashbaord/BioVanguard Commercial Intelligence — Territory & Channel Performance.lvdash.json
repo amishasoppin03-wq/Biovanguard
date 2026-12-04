@@ -1,0 +1,3306 @@
+{
+  "datasets": [
+    {
+      "name": "fact_commercial_performance",
+      "displayName": "Commercial Sales Performance",
+      "config": {
+        "source": "SELECT\n  f.trx_date,\n  f.channel,\n  f.rep_emp_id,\n  f.npi_number,\n  f.facility_id,\n  f.ndc_code,\n  p.brand_name,\n  CASE WHEN f.trx_date = DATE'2026-05-01'\n       THEN 'May 01 (Before Realignment)'\n       ELSE 'May 16 (After Realignment)' END AS batch_label,\n  f.trx_count,\n  f.nrx_count,\n  f.units_dispensed,\n  f.gross_sales_amount,\n  f.rebate_amount,\n  f.net_sales_amount\nFROM workspace.biovangaurd_gold.fact_daily_commercial_sales f LEFT JOIN workspace.biovangaurd_gold.dim_product p\n  ON f.product_key = p.product_key",
+        "measures": [
+          {
+            "name": "record_count",
+            "expr": "COUNT(*)",
+            "comment": "Fact records / interactions"
+          },
+          {
+            "name": "total_trx",
+            "expr": "SUM(trx_count)",
+            "comment": "Total prescriptions (TRx)"
+          },
+          {
+            "name": "total_nrx",
+            "expr": "SUM(nrx_count)",
+            "comment": "Total new prescriptions (NRx)"
+          },
+          {
+            "name": "total_units",
+            "expr": "SUM(units_dispensed)",
+            "comment": "Total units dispensed"
+          },
+          {
+            "name": "total_gross_sales",
+            "expr": "SUM(gross_sales_amount)",
+            "comment": "Gross sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "total_rebates",
+            "expr": "SUM(rebate_amount)",
+            "comment": "Rebate amount",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "total_net_sales",
+            "expr": "SUM(net_sales_amount)",
+            "comment": "Net sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "rebate_pct",
+            "expr": "SUM(rebate_amount) / SUM(gross_sales_amount)",
+            "comment": "Gross-to-net rebate percentage",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          },
+          {
+            "name": "distinct_reps",
+            "expr": "COUNT(DISTINCT rep_emp_id)",
+            "comment": "Distinct sales reps"
+          },
+          {
+            "name": "distinct_hcps",
+            "expr": "COUNT(DISTINCT npi_number)",
+            "comment": "Distinct HCPs"
+          },
+          {
+            "name": "distinct_hcos",
+            "expr": "COUNT(DISTINCT facility_id)",
+            "comment": "Distinct HCOs"
+          },
+          {
+            "name": "distinct_products",
+            "expr": "COUNT(DISTINCT ndc_code)",
+            "comment": "Distinct products"
+          },
+          {
+            "name": "net_sales_per_interaction",
+            "expr": "SUM(net_sales_amount) / COUNT(*)",
+            "comment": "Net sales per interaction",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "net_sales_per_trx",
+            "expr": "SUM(net_sales_amount) / NULLIF(SUM(trx_count), 0)",
+            "comment": "Channel efficiency - net sales per TRx",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "avg_trx_per_interaction",
+            "expr": "SUM(trx_count) / COUNT(*)",
+            "comment": "Average TRx per interaction",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "avg_nrx_per_interaction",
+            "expr": "SUM(nrx_count) / COUNT(*)",
+            "comment": "Average NRx per interaction",
+            "format": {
+              "type": "number",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "cellvanguard_share_of_net_sales",
+            "expr": "SUM(CASE WHEN brand_name = 'CellVanguard' THEN net_sales_amount ELSE 0 END) / SUM(net_sales_amount)",
+            "comment": "CellVanguard share of total net sales (48.6% of net sales from 7% of TRx)",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          }
+        ],
+        "version": "1.1",
+        "comment": "Fact-level commercial performance by channel, brand and batch",
+        "dimensions": [
+          {
+            "name": "trx_date",
+            "expr": "trx_date",
+            "comment": "Transaction date (2026-05-01 initial batch, 2026-05-16 incremental batch)"
+          },
+          {
+            "name": "batch_label",
+            "expr": "batch_label",
+            "comment": "Load batch - before vs after the 2026-05-15 territory realignment"
+          },
+          {
+            "name": "channel",
+            "expr": "channel",
+            "comment": "Engagement channel"
+          },
+          {
+            "name": "brand_name",
+            "expr": "brand_name",
+            "comment": "Product brand (OncoCure or ImmunoShield)"
+          },
+          {
+            "name": "rep_emp_id",
+            "expr": "rep_emp_id",
+            "comment": "Sales rep business key"
+          },
+          {
+            "name": "npi_number",
+            "expr": "npi_number",
+            "comment": "HCP business key (NPI)"
+          },
+          {
+            "name": "facility_id",
+            "expr": "facility_id",
+            "comment": "HCO business key"
+          },
+          {
+            "name": "ndc_code",
+            "expr": "ndc_code",
+            "comment": "Product business key (NDC)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rep_territory_transitions",
+      "displayName": "Rep Territory Transitions",
+      "config": {
+        "source": "SELECT\n  o.rep_emp_id,\n  o.rep_name,\n  o.territory_code AS old_territory_code,\n  o.region AS old_region,\n  o.role AS old_role,\n  o.rep_key AS old_rep_key,\n  o.effective_start_date AS old_effective_start,\n  o.effective_end_date AS old_effective_end,\n  n.territory_code AS new_territory_code,\n  n.region AS new_region,\n  n.role AS new_role,\n  n.rep_key AS new_rep_key,\n  n.effective_start_date AS new_effective_start,\n  n.effective_end_date AS new_effective_end,\n  COALESCE(fo.net_sales, 0) AS old_net_sales,\n  COALESCE(fo.trx_total, 0) AS old_trx_total,\n  COALESCE(fo.record_count, 0) AS old_record_count,\n  COALESCE(fn.net_sales, 0) AS new_net_sales,\n  COALESCE(fn.trx_total, 0) AS new_trx_total,\n  COALESCE(fn.record_count, 0) AS new_record_count\nFROM workspace.biovangaurd_gold.dim_sales_rep o JOIN workspace.biovangaurd_gold.dim_sales_rep n\n  ON o.rep_emp_id = n.rep_emp_id\n AND o.is_current_flag = 'N'\n AND n.is_current_flag = 'Y'\nLEFT JOIN (\n  SELECT rep_key,\n         SUM(net_sales_amount) AS net_sales,\n         SUM(trx_count) AS trx_total,\n         COUNT(*) AS record_count\n  FROM workspace.biovangaurd_gold.fact_daily_commercial_sales\n  GROUP BY rep_key\n) fo ON fo.rep_key = o.rep_key LEFT JOIN (\n  SELECT rep_key,\n         SUM(net_sales_amount) AS net_sales,\n         SUM(trx_count) AS trx_total,\n         COUNT(*) AS record_count\n  FROM workspace.biovangaurd_gold.fact_daily_commercial_sales\n  GROUP BY rep_key\n) fn ON fn.rep_key = n.rep_key",
+        "measures": [
+          {
+            "name": "rep_count",
+            "expr": "COUNT(*)",
+            "comment": "Distinct reps in the transition set"
+          },
+          {
+            "name": "old_net_sales",
+            "expr": "SUM(old_net_sales)",
+            "comment": "Net sales credited to old territory versions (May 01 batch)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "new_net_sales",
+            "expr": "SUM(new_net_sales)",
+            "comment": "Net sales credited to new territory versions (May 16 batch)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "net_sales_change",
+            "expr": "SUM(new_net_sales) - SUM(old_net_sales)",
+            "comment": "Change in net sales credited to each rep (new version minus old version)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "old_trx_total",
+            "expr": "SUM(old_trx_total)",
+            "comment": "TRx credited to old versions"
+          },
+          {
+            "name": "new_trx_total",
+            "expr": "SUM(new_trx_total)",
+            "comment": "TRx credited to new versions"
+          },
+          {
+            "name": "old_record_count",
+            "expr": "SUM(old_record_count)",
+            "comment": "Interactions credited to old versions"
+          },
+          {
+            "name": "new_record_count",
+            "expr": "SUM(new_record_count)",
+            "comment": "Interactions credited to new versions"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Rep-level territory transitions with net sales credited to each SCD2 version",
+        "dimensions": [
+          {
+            "name": "rep_emp_id",
+            "expr": "rep_emp_id",
+            "comment": "Sales rep business key"
+          },
+          {
+            "name": "rep_name",
+            "expr": "rep_name",
+            "comment": "Sales rep name"
+          },
+          {
+            "name": "old_territory_code",
+            "expr": "old_territory_code",
+            "comment": "Territory before realignment (v1, effective to 2026-05-14)"
+          },
+          {
+            "name": "old_region",
+            "expr": "old_region",
+            "comment": "Region before realignment"
+          },
+          {
+            "name": "old_role",
+            "expr": "old_role",
+            "comment": "Role before realignment"
+          },
+          {
+            "name": "old_rep_key",
+            "expr": "old_rep_key",
+            "comment": "SCD2 surrogate key of the old version (1-25)"
+          },
+          {
+            "name": "old_effective_start",
+            "expr": "old_effective_start",
+            "comment": "Old version effective start date"
+          },
+          {
+            "name": "old_effective_end",
+            "expr": "old_effective_end",
+            "comment": "Old version effective end date (2026-05-14)"
+          },
+          {
+            "name": "new_territory_code",
+            "expr": "new_territory_code",
+            "comment": "Territory after realignment (v2, effective from 2026-05-15)"
+          },
+          {
+            "name": "new_region",
+            "expr": "new_region",
+            "comment": "Region after realignment"
+          },
+          {
+            "name": "new_role",
+            "expr": "new_role",
+            "comment": "Role after realignment (promotion)"
+          },
+          {
+            "name": "new_rep_key",
+            "expr": "new_rep_key",
+            "comment": "SCD2 surrogate key of the new version (26-50)"
+          },
+          {
+            "name": "new_effective_start",
+            "expr": "new_effective_start",
+            "comment": "New version effective start date (2026-05-15)"
+          },
+          {
+            "name": "new_effective_end",
+            "expr": "new_effective_end",
+            "comment": "New version effective end date (9999-12-31)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "territory_attribution",
+      "displayName": "Territory Attribution (SCD2 Point-in-Time)",
+      "config": {
+        "source": "SELECT\n  f.trx_date,\n  CASE WHEN f.trx_date = DATE'2026-05-01'\n       THEN 'May 01 (Before Realignment)'\n       ELSE 'May 16 (After Realignment)' END AS batch_label,\n  CASE WHEN r.is_current_flag = 'Y'\n       THEN 'New Version (from 2026-05-15)'\n       ELSE 'Old Version (to 2026-05-14)' END AS version_label,\n  r.rep_key,\n  r.rep_emp_id,\n  r.rep_name,\n  r.territory_code,\n  r.region,\n  r.role,\n  r.effective_start_date,\n  r.effective_end_date,\n  r.is_current_flag,\n  f.channel,\n  f.trx_count,\n  f.nrx_count,\n  f.units_dispensed,\n  f.gross_sales_amount,\n  f.rebate_amount,\n  f.net_sales_amount\nFROM workspace.biovangaurd_gold.fact_daily_commercial_sales f JOIN workspace.biovangaurd_gold.dim_sales_rep r\n  ON f.rep_key = r.rep_key",
+        "measures": [
+          {
+            "name": "record_count",
+            "expr": "COUNT(*)",
+            "comment": "Fact records / interactions"
+          },
+          {
+            "name": "total_trx",
+            "expr": "SUM(trx_count)",
+            "comment": "Total prescriptions (TRx)"
+          },
+          {
+            "name": "total_nrx",
+            "expr": "SUM(nrx_count)",
+            "comment": "Total new prescriptions (NRx)"
+          },
+          {
+            "name": "total_units",
+            "expr": "SUM(units_dispensed)",
+            "comment": "Total units dispensed"
+          },
+          {
+            "name": "total_gross_sales",
+            "expr": "SUM(gross_sales_amount)",
+            "comment": "Gross sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "total_rebates",
+            "expr": "SUM(rebate_amount)",
+            "comment": "Rebate amount",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "total_net_sales",
+            "expr": "SUM(net_sales_amount)",
+            "comment": "Net sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "distinct_reps",
+            "expr": "COUNT(DISTINCT rep_emp_id)",
+            "comment": "Distinct sales reps"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Every fact row credited to the sales rep territory version active on its trx_date",
+        "dimensions": [
+          {
+            "name": "trx_date",
+            "expr": "trx_date",
+            "comment": "Transaction date"
+          },
+          {
+            "name": "batch_label",
+            "expr": "batch_label",
+            "comment": "Before vs after the 2026-05-15 realignment"
+          },
+          {
+            "name": "version_label",
+            "expr": "version_label",
+            "comment": "SCD2 version of the rep record (old v1 vs new v2)"
+          },
+          {
+            "name": "rep_key",
+            "expr": "rep_key",
+            "comment": "SCD2 surrogate key (1-25 old versions, 26-50 new versions)"
+          },
+          {
+            "name": "rep_emp_id",
+            "expr": "rep_emp_id",
+            "comment": "Sales rep business key"
+          },
+          {
+            "name": "rep_name",
+            "expr": "rep_name",
+            "comment": "Sales rep name"
+          },
+          {
+            "name": "territory_code",
+            "expr": "territory_code",
+            "comment": "Territory code of the version active on trx_date"
+          },
+          {
+            "name": "region",
+            "expr": "region",
+            "comment": "Region of the version active on trx_date"
+          },
+          {
+            "name": "role",
+            "expr": "role",
+            "comment": "Role of the version active on trx_date"
+          },
+          {
+            "name": "effective_start_date",
+            "expr": "effective_start_date",
+            "comment": "Version effective start date"
+          },
+          {
+            "name": "effective_end_date",
+            "expr": "effective_end_date",
+            "comment": "Version effective end date"
+          },
+          {
+            "name": "is_current_flag",
+            "expr": "is_current_flag",
+            "comment": "SCD2 current flag"
+          },
+          {
+            "name": "channel",
+            "expr": "channel",
+            "comment": "Engagement channel"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ingestion_integrity",
+      "displayName": "Incremental Ingestion Integrity",
+      "config": {
+        "source": "SELECT\n  f.trx_date,\n  CASE WHEN f.trx_date = DATE'2026-05-01'\n       THEN 'May 01 (Before Realignment)'\n       ELSE 'May 16 (After Realignment)' END AS batch_label,\n  CONCAT_WS('|',\n    CAST(f.trx_date AS STRING),\n    f.channel,\n    f.rep_emp_id,\n    CAST(f.npi_number AS STRING),\n    f.facility_id,\n    f.ndc_code) AS event_key,\n  f.trx_count\nFROM workspace.biovangaurd_gold.fact_daily_commercial_sales f",
+        "measures": [
+          {
+            "name": "total_records",
+            "expr": "COUNT(*)",
+            "comment": "Total ingested fact rows"
+          },
+          {
+            "name": "distinct_events",
+            "expr": "COUNT(DISTINCT event_key)",
+            "comment": "Distinct daily prescription events (date + channel + rep + HCP + facility + NDC)"
+          },
+          {
+            "name": "duplicate_records",
+            "expr": "COUNT(*) - COUNT(DISTINCT event_key)",
+            "comment": "Duplicate rows detected in the delta load (0 = no duplication)"
+          },
+          {
+            "name": "daily_batches",
+            "expr": "COUNT(DISTINCT trx_date)",
+            "comment": "Distinct daily batches retained (history not wiped)"
+          },
+          {
+            "name": "total_trx",
+            "expr": "SUM(trx_count)",
+            "comment": "Total prescriptions (TRx)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Ingestion integrity checks - total records vs distinct prescription events per daily delta batch",
+        "dimensions": [
+          {
+            "name": "trx_date",
+            "expr": "trx_date",
+            "comment": "Daily batch date"
+          },
+          {
+            "name": "batch_label",
+            "expr": "batch_label",
+            "comment": "Load batch - before vs after the 2026-05-15 realignment"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hospital_system_channel_demand",
+      "displayName": "Channel Demand by Hospital System",
+      "config": {
+        "source": "SELECT\n  f.trx_date,\n  CASE WHEN f.trx_date = DATE'2026-05-01'\n       THEN 'May 01 (Before Realignment)'\n       ELSE 'May 16 (After Realignment)' END AS batch_label,\n  f.channel,\n  f.facility_id,\n  h.facility_name,\n  h.facility_type,\n  h.city,\n  h.state,\n  p.brand_name,\n  f.trx_count,\n  f.nrx_count,\n  f.units_dispensed,\n  f.gross_sales_amount,\n  f.net_sales_amount\nFROM workspace.biovangaurd_gold.fact_daily_commercial_sales f LEFT JOIN workspace.biovangaurd_gold.dim_product p\n  ON f.product_key = p.product_key\nLEFT JOIN workspace.biovangaurd_gold.dim_hco h\n  ON f.facility_id = h.facility_id",
+        "measures": [
+          {
+            "name": "record_count",
+            "expr": "COUNT(*)",
+            "comment": "Fact records / interactions"
+          },
+          {
+            "name": "total_trx",
+            "expr": "SUM(trx_count)",
+            "comment": "Total prescriptions (TRx)"
+          },
+          {
+            "name": "total_nrx",
+            "expr": "SUM(nrx_count)",
+            "comment": "Total new prescriptions (NRx)"
+          },
+          {
+            "name": "total_units",
+            "expr": "SUM(units_dispensed)",
+            "comment": "Total units dispensed"
+          },
+          {
+            "name": "total_gross_sales",
+            "expr": "SUM(gross_sales_amount)",
+            "comment": "Total gross sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "total_net_sales",
+            "expr": "SUM(net_sales_amount)",
+            "comment": "Total net sales",
+            "format": {
+              "type": "currency",
+              "currencyCode": "USD",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          }
+        ],
+        "version": "1.1",
+        "comment": "Daily prescription demand and revenue by brand and engagement channel across hospital facilities",
+        "dimensions": [
+          {
+            "name": "trx_date",
+            "expr": "trx_date",
+            "comment": "Transaction date (daily batch)"
+          },
+          {
+            "name": "batch_label",
+            "expr": "batch_label",
+            "comment": "Load batch - before vs after the 2026-05-15 realignment"
+          },
+          {
+            "name": "channel",
+            "expr": "channel",
+            "comment": "Engagement channel (Face-to-Face, Virtual Detail, Digital Email, Speaker Program Detail)"
+          },
+          {
+            "name": "facility_name",
+            "expr": "facility_name",
+            "comment": "Hospital / HCO facility name"
+          },
+          {
+            "name": "facility_type",
+            "expr": "facility_type",
+            "comment": "Facility type (e.g. hospital system)"
+          },
+          {
+            "name": "city",
+            "expr": "city",
+            "comment": "Facility city"
+          },
+          {
+            "name": "state",
+            "expr": "state",
+            "comment": "Facility state"
+          },
+          {
+            "name": "brand_name",
+            "expr": "brand_name",
+            "comment": "Product brand"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "a930b68e",
+      "displayName": "Page 1",
+      "layout": [
+        {
+          "widget": {
+            "name": "exec_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## BioVanguard Therapeutics — Commercial Intelligence\n",
+                "Executive snapshot of US commercial performance across the two validated fact batches (May 1 and May 16, 2026).\n",
+                "\n",
+                "*Data covers two days — comparisons show where credit landed, not what caused the change.*"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Net Sales",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_net_sales)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_gross_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total TRx"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_trx)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_rebates",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(rebate_pct)",
+                      "expression": "MEASURE(`rebate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Rebate % (Gross-to-Net)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(rebate_pct)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_fact_records",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_nrx)",
+                      "expression": "MEASURE(`total_nrx`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total NRx"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_nrx)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_reps",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_reps)",
+                      "expression": "MEASURE(`distinct_reps`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sales Reps"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_reps)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_hcps",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_hcps)",
+                      "expression": "MEASURE(`distinct_hcps`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "HCPs"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_hcps)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_products",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_products)",
+                      "expression": "MEASURE(`distinct_products`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Products"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_products)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "net_sales_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Net Sales: May 1 vs May 16",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trx_date",
+                  "displayName": "trx_date",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_net_sales)",
+                  "displayName": "Net Sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "bs1_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Blind Spot 1 — Territory Alignment Drift (Pre vs Post 2026-05-15 Realignment)\n",
+                "SCD Type 2 point-in-time attribution: every transaction is credited to the territory version active on its date, so the 2026-05-15 realignment never rewrites sales history or misattributes commissions."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_old_versions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rep_territory_transitions",
+                  "fields": [
+                    {
+                      "name": "measure(old_net_sales)",
+                      "expression": "MEASURE(`old_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Net Sales — Old Versions (May 01)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(old_net_sales)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_new_versions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rep_territory_transitions",
+                  "fields": [
+                    {
+                      "name": "measure(new_net_sales)",
+                      "expression": "MEASURE(`new_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Net Sales — New Versions (May 16)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(new_net_sales)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_reps_realigned",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rep_territory_transitions",
+                  "fields": [
+                    {
+                      "name": "measure(rep_count)",
+                      "expression": "MEASURE(`rep_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Reps Realigned on 2026-05-15"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(rep_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 16,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "region_before_after",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "batch_label",
+                      "expression": "`batch_label`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Net Sales by Region — Before vs After Realignment"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "displayName": "region",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_net_sales)",
+                  "displayName": "total_net_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "batch_label",
+                  "displayName": "batch_label",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 7,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pit_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Post-realignment territory read\n",
+                "All 25 reps rotated territory on 2026-05-15 (e.g., Sarah Miller: TERR-NE-01 → TERR-MA-01), so every before/after gap here reflects where credit landed, not a performance trend.\n",
+                "\n",
+                "**Territory outlier:** TERR-ENG-03 leads after the realignment at $1.27M May-16 net sales — that is one rep's book (Hannah Abbott, Senior Key Account Manager, who moved from TERR-NY-03 at $7.6K in the old version)."
+              ]
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 19,
+            "width": 5,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "rep_transitions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rep_territory_transitions",
+                  "fields": [
+                    {
+                      "name": "rep_name",
+                      "expression": "`rep_name`"
+                    },
+                    {
+                      "name": "old_territory_code",
+                      "expression": "`old_territory_code`"
+                    },
+                    {
+                      "name": "measure(old_net_sales)",
+                      "expression": "MEASURE(`old_net_sales`)"
+                    },
+                    {
+                      "name": "new_territory_code",
+                      "expression": "`new_territory_code`"
+                    },
+                    {
+                      "name": "measure(new_net_sales)",
+                      "expression": "MEASURE(`new_net_sales`)"
+                    },
+                    {
+                      "name": "measure(net_sales_change)",
+                      "expression": "MEASURE(`net_sales_change`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Rep Territory Transitions & Credited Net Sales",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "rep_name"
+                  },
+                  {
+                    "fieldName": "old_territory_code"
+                  },
+                  {
+                    "fieldName": "measure(old_net_sales)"
+                  },
+                  {
+                    "fieldName": "new_territory_code"
+                  },
+                  {
+                    "fieldName": "measure(new_net_sales)"
+                  },
+                  {
+                    "fieldName": "measure(net_sales_change)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 31,
+            "width": 12,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "bs2_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Blind Spot 2 — Channel Engagement Attribution (Mix, Efficiency & Adoption)\n",
+                "Which of the four channels (Face-to-Face, Virtual Detail, Digital Email, Speaker Program Detail) drives brand adoption (TRx/NRx per interaction) — and which converts its touches into the least revenue (net sales per interaction)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 40,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "net_sales_by_channel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Net Sales by Channel",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_net_sales)",
+                  "displayName": "Net Sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 42,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "channel_performance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_nrx)",
+                      "expression": "MEASURE(`total_nrx`)"
+                    },
+                    {
+                      "name": "measure(total_units)",
+                      "expression": "MEASURE(`total_units`)"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    },
+                    {
+                      "name": "measure(total_rebates)",
+                      "expression": "MEASURE(`total_rebates`)"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Channel Performance"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "channel"
+                  },
+                  {
+                    "fieldName": "measure(record_count)"
+                  },
+                  {
+                    "fieldName": "measure(total_trx)"
+                  },
+                  {
+                    "fieldName": "measure(total_nrx)"
+                  },
+                  {
+                    "fieldName": "measure(total_units)"
+                  },
+                  {
+                    "fieldName": "measure(total_gross_sales)"
+                  },
+                  {
+                    "fieldName": "measure(total_rebates)"
+                  },
+                  {
+                    "fieldName": "measure(total_net_sales)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 42,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "net_per_interaction",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(net_sales_per_interaction)",
+                      "expression": "MEASURE(`net_sales_per_interaction`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Net Sales per Interaction by Channel",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(net_sales_per_interaction)",
+                  "displayName": "Net Sales per Interaction",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 48,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "channel_adoption_efficiency",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(net_sales_per_trx)",
+                      "expression": "MEASURE(`net_sales_per_trx`)"
+                    },
+                    {
+                      "name": "measure(avg_trx_per_interaction)",
+                      "expression": "MEASURE(`avg_trx_per_interaction`)"
+                    },
+                    {
+                      "name": "measure(avg_nrx_per_interaction)",
+                      "expression": "MEASURE(`avg_nrx_per_interaction`)"
+                    },
+                    {
+                      "name": "measure(net_sales_per_interaction)",
+                      "expression": "MEASURE(`net_sales_per_interaction`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Channel Efficiency & Adoption"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "channel"
+                  },
+                  {
+                    "fieldName": "measure(net_sales_per_trx)"
+                  },
+                  {
+                    "fieldName": "measure(avg_trx_per_interaction)"
+                  },
+                  {
+                    "fieldName": "measure(avg_nrx_per_interaction)"
+                  },
+                  {
+                    "fieldName": "measure(net_sales_per_interaction)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 48,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "channel_mix_by_batch",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "batch_label",
+                      "expression": "`batch_label`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Interactions per Channel (Balanced Volume)"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(record_count)",
+                  "displayName": "record_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "batch_label",
+                  "displayName": "batch_label",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 54,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_gross_sales_amt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Gross Sales",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_gross_sales)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "max"
+                    },
+                    "type": "number-currency"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "trx_nrx_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_nrx)",
+                      "expression": "MEASURE(`total_nrx`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "TRx vs NRx — May 1 vs May 16",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trx_date",
+                  "displayName": "trx_date",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fields": [
+                    {
+                      "fieldName": "measure(total_trx)",
+                      "displayName": "TRx"
+                    },
+                    {
+                      "fieldName": "measure(total_nrx)",
+                      "displayName": "NRx"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "territory_pre_post",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "batch_label",
+                      "expression": "`batch_label`"
+                    },
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "cubeGroupingSets": {
+                    "sets": [
+                      {
+                        "fieldNames": [
+                          "batch_label"
+                        ]
+                      },
+                      {
+                        "fieldNames": [
+                          "territory_code"
+                        ]
+                      }
+                    ]
+                  },
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Top 12 Territories by Net Sales",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "territory_code",
+                  "displayName": "territory_code",
+                  "scale": {
+                    "categorySize": {
+                      "number": 12,
+                      "type": "number-of-categories"
+                    },
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "measure(total_net_sales)"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_net_sales)",
+                  "displayName": "total_net_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "batch_label",
+                  "displayName": "batch_label",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "channel_brand",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Channel × Brand — Net Sales",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_net_sales)",
+                  "displayName": "total_net_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "brand_name",
+                  "displayName": "brand_name",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "color": "#1F77B4",
+                        "value": "OncoCure"
+                      },
+                      {
+                        "color": "#D62728",
+                        "value": "CellVanguard"
+                      },
+                      {
+                        "color": "#2CA02C",
+                        "value": "ChemoProtect"
+                      },
+                      {
+                        "color": "#9467BD",
+                        "value": "ImmunoShield"
+                      },
+                      {
+                        "color": "#FF7F0E",
+                        "value": "OncoRadiance"
+                      },
+                      {
+                        "color": "#17BECF",
+                        "value": "OncoSupport"
+                      }
+                    ]
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 60,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "brand_performance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_nrx)",
+                      "expression": "MEASURE(`total_nrx`)"
+                    },
+                    {
+                      "name": "measure(total_units)",
+                      "expression": "MEASURE(`total_units`)"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Brand Performance"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "brand_name"
+                  },
+                  {
+                    "fieldName": "measure(record_count)"
+                  },
+                  {
+                    "fieldName": "measure(total_trx)"
+                  },
+                  {
+                    "fieldName": "measure(total_nrx)"
+                  },
+                  {
+                    "fieldName": "measure(total_units)"
+                  },
+                  {
+                    "fieldName": "measure(total_net_sales)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 60,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_cv_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fact_commercial_performance",
+                  "fields": [
+                    {
+                      "name": "measure(cellvanguard_share_of_net_sales)",
+                      "expression": "MEASURE(`cellvanguard_share_of_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "CellVanguard Share",
+                  "fields": []
+                },
+                "description": {
+                  "value": "from 7% of prescriptions",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cellvanguard_share_of_net_sales)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pit_field_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Point-in-Time Field Performance — SCD Type 2 Attribution\n",
+                "Sarah Miller's prescriptions and gross revenue in the Northeast (TERR-NE-01) stay permanently credited to the rep version that owned the account at the time of sale; after the 2026-05-15 realignment she moved to Mid-Atlantic (TERR-MA-01) and TERR-NE-01 ran under its successor. Fact rows join on `rep_key` point-in-time, so history is never rewritten. (The workshop question cites Jan–Mar / April; the validated data covers the May 01 pre-realignment and May 16 post-realignment batches.)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 66,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_trx_by_channel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hospital_system_channel_demand",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily TRx by Channel"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trx_date",
+                  "displayName": "trx_date",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_trx)",
+                  "displayName": "total_trx",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 84,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sm_credit_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "role",
+                      "expression": "`role`"
+                    },
+                    {
+                      "name": "version_label",
+                      "expression": "`version_label`"
+                    },
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`rep_name` IN ('Sarah Miller')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sarah Miller — Credited Rx & Revenue by Territory Version"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "territory_code"
+                  },
+                  {
+                    "fieldName": "region"
+                  },
+                  {
+                    "fieldName": "role"
+                  },
+                  {
+                    "fieldName": "version_label"
+                  },
+                  {
+                    "fieldName": "trx_date"
+                  },
+                  {
+                    "fieldName": "measure(record_count)"
+                  },
+                  {
+                    "fieldName": "measure(total_trx)"
+                  },
+                  {
+                    "fieldName": "measure(total_gross_sales)"
+                  },
+                  {
+                    "fieldName": "measure(total_net_sales)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 68,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "facility_gross_by_channel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hospital_system_channel_demand",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "facility_name",
+                      "expression": "`facility_name`"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Gross Sales by Hospital Facility & Channel"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "facility_name",
+                  "displayName": "facility_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_gross_sales)",
+                  "displayName": "total_gross_sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 84,
+            "width": 8,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sm_rx_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`rep_name` IN ('Sarah Miller')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sarah Miller — TRx by Territory Version"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "territory_code",
+                  "displayName": "Territory",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_trx)",
+                  "displayName": "TRx",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 68,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "brand_channel_trx_pivot",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hospital_system_channel_demand",
+                  "fields": [
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    }
+                  ],
+                  "cubeGroupingSets": {
+                    "sets": [
+                      {
+                        "fieldNames": [
+                          "brand_name"
+                        ]
+                      },
+                      {
+                        "fieldNames": [
+                          "channel"
+                        ]
+                      }
+                    ]
+                  },
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "direction": "ASC",
+                      "expression": "`channel`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "TRx by Brand × Channel"
+              },
+              "version": 3,
+              "widgetType": "pivot",
+              "encodings": {
+                "rows": [
+                  {
+                    "fieldName": "brand_name"
+                  }
+                ],
+                "columns": [
+                  {
+                    "fieldName": "channel"
+                  }
+                ],
+                "cell": {
+                  "type": "single-cell",
+                  "fieldName": "measure(total_trx)",
+                  "cellType": "text"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 90,
+            "width": 4,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "sm_gross_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`rep_name` IN ('Sarah Miller')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sarah Miller — Gross Sales by Territory Version"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "territory_code",
+                  "displayName": "Territory",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_gross_sales)",
+                  "displayName": "Gross Sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 68,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "facility_brand_channel_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hospital_system_channel_demand",
+                  "fields": [
+                    {
+                      "name": "facility_name",
+                      "expression": "`facility_name`"
+                    },
+                    {
+                      "name": "facility_type",
+                      "expression": "`facility_type`"
+                    },
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    },
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_nrx)",
+                      "expression": "MEASURE(`total_nrx`)"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Demand & Revenue by Facility, Brand & Channel"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "facility_name"
+                  },
+                  {
+                    "fieldName": "facility_type"
+                  },
+                  {
+                    "fieldName": "state"
+                  },
+                  {
+                    "fieldName": "brand_name"
+                  },
+                  {
+                    "fieldName": "channel"
+                  },
+                  {
+                    "fieldName": "trx_date"
+                  },
+                  {
+                    "fieldName": "measure(total_trx)"
+                  },
+                  {
+                    "fieldName": "measure(total_nrx)"
+                  },
+                  {
+                    "fieldName": "measure(total_gross_sales)"
+                  },
+                  {
+                    "fieldName": "measure(total_net_sales)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 90,
+            "width": 8,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ne01_handover_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "rep_name",
+                      "expression": "`rep_name`"
+                    },
+                    {
+                      "name": "batch_label",
+                      "expression": "`batch_label`"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`territory_code` IN ('TERR-NE-01')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "TERR-NE-01 (Northeast) — Gross Revenue: Original vs Successor Rep"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "batch_label",
+                  "displayName": "Batch",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_gross_sales)",
+                  "displayName": "Gross Sales",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "rep_name",
+                  "displayName": "Rep",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 75,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "demand_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Daily Prescription Demand & Revenue by Channel across Hospital Systems\n",
+                "Daily TRx/NRx and gross/net sales per brand, split by engagement channel (Face-to-Face, Virtual Detail, Digital Email, Speaker Program Detail) across hospital facilities from `dim_hco`."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 82,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ne01_handover_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "territory_attribution",
+                  "fields": [
+                    {
+                      "name": "rep_name",
+                      "expression": "`rep_name`"
+                    },
+                    {
+                      "name": "role",
+                      "expression": "`role`"
+                    },
+                    {
+                      "name": "version_label",
+                      "expression": "`version_label`"
+                    },
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(record_count)",
+                      "expression": "MEASURE(`record_count`)"
+                    },
+                    {
+                      "name": "measure(total_trx)",
+                      "expression": "MEASURE(`total_trx`)"
+                    },
+                    {
+                      "name": "measure(total_gross_sales)",
+                      "expression": "MEASURE(`total_gross_sales`)"
+                    },
+                    {
+                      "name": "measure(total_net_sales)",
+                      "expression": "MEASURE(`total_net_sales`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`territory_code` IN ('TERR-NE-01')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Northeast Territory Handover Detail (TERR-NE-01)"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "rep_name"
+                  },
+                  {
+                    "fieldName": "role"
+                  },
+                  {
+                    "fieldName": "version_label"
+                  },
+                  {
+                    "fieldName": "trx_date"
+                  },
+                  {
+                    "fieldName": "measure(record_count)"
+                  },
+                  {
+                    "fieldName": "measure(total_trx)"
+                  },
+                  {
+                    "fieldName": "measure(total_gross_sales)"
+                  },
+                  {
+                    "fieldName": "measure(total_net_sales)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 75,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ingest_header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Incremental Pipeline Ingestion — Daily Delta Cadence\n",
+                "Daily delta feeds append without wiping history or duplicating prescription events: the May 01 initial batch and May 16 incremental batch coexist, and every ingested row maps to a unique business event."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 97,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ingest_total",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ingestion_integrity",
+                  "fields": [
+                    {
+                      "name": "measure(total_records)",
+                      "expression": "MEASURE(`total_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Fact Records Ingested"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 99,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ingest_distinct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ingestion_integrity",
+                  "fields": [
+                    {
+                      "name": "measure(distinct_events)",
+                      "expression": "MEASURE(`distinct_events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distinct Prescription Events"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(distinct_events)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 99,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ingest_dupes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ingestion_integrity",
+                  "fields": [
+                    {
+                      "name": "measure(duplicate_records)",
+                      "expression": "MEASURE(`duplicate_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Duplicate Records"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(duplicate_records)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 99,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ingest_batches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ingestion_integrity",
+                  "fields": [
+                    {
+                      "name": "measure(daily_batches)",
+                      "expression": "MEASURE(`daily_batches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Batches Retained"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(daily_batches)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 99,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "records_per_batch_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ingestion_integrity",
+                  "fields": [
+                    {
+                      "name": "batch_label",
+                      "expression": "`batch_label`"
+                    },
+                    {
+                      "name": "trx_date",
+                      "expression": "`trx_date`"
+                    },
+                    {
+                      "name": "measure(total_records)",
+                      "expression": "MEASURE(`total_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Fact Records per Daily Batch"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trx_date",
+                  "displayName": "trx_date",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_records)",
+                  "displayName": "total_records",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "batch_label",
+                  "displayName": "batch_label",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 102,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "ingest_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### How delta ingestion stays safe\n",
+                "Each delta row is keyed on the composite business event — `trx_date + rep_emp_id + npi_number + facility_id + ndc_code + channel`.\n",
+                "\n",
+                "* **No history wipe:** the initial batch and every later delta remain in the fact table — the counters on the left count distinct daily batches retained.\n",
+                "* **No duplicates:** total ingested rows equal distinct business events; the duplicate counter must stay 0.\n",
+                "* **Point-in-time joins survive:** each delta row carries the `rep_key` of the territory version active on its `trx_date`, so incremental loads never re-attribute historical sales."
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 102,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "103dcbe8",
+      "displayName": "Global Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#EBEBEB",
+        "dark": "#08141A"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FCFCFD",
+        "dark": "#1F272D"
+      },
+      "widgetBorderColor": {
+        "light": "#FCFCFD",
+        "dark": "#1F272D"
+      },
+      "selectionColor": {
+        "light": "#2272B4"
+      },
+      "visualizationColors": [
+        "#15AFDD",
+        "#2375A8",
+        "#52A870",
+        "#C85070",
+        "#C89930"
+      ],
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED",
+      "widgetCornerRadius": 8,
+      "fontSettings": {
+        "base": {
+          "fontFamily": "Inter"
+        }
+      },
+      "visualizationColorMappings": [
+        {
+          "value": "May 01 (Before Realignment)",
+          "color": "#2375A8"
+        },
+        {
+          "value": "May 16 (After Realignment)",
+          "color": "#C89930"
+        }
+      ]
+    },
+    "applyModeEnabled": false
+  }
+}
